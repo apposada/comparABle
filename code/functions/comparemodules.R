@@ -19,9 +19,10 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
     sample_size = 0, 
     success_in_pop = 0, 
     gene_POP = gene_POP, 
-    hypgeom_pval = numeric(1), 
-    hypgeom_log = numeric(1), 
-    binom_pval =  numeric(1), 
+    jaccard_overlap = 0,
+    hypgeom_pval = 1, 
+    hypgeom_log = 1, 
+    binom_pval =  1, 
     gfams_common = "none",
     gfams_excl_a = "none",
     gfams_excl_b = "none"
@@ -32,14 +33,16 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
   mb_list <- split(mb$id, mb$module)
   
   #' Create lists of gfams per module
-  message('extracting families for modules from a')
+  if(verbose) message('extracting families for modules from a')
   ma_f <- lapply(ma_list,lookup, d = f)
-  message('extracting families for modules from b')
+  if(verbose) message('extracting families for modules from b')
   mb_f <- lapply(mb_list,lookup, d = f)
   
   #' Create a matrix to store results (-logpval or similar)
+  PVS_jacc <- data.frame()
   PVS <- data.frame() # create matrix to store result pval
   PVS_binom <- data.frame()
+
   
   
   #' Compute the upper tail of the hypergeometric 
@@ -48,13 +51,17 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
   for(i in names(ma_f)){
     a_fams <- ma_f[[i]]
     i_ <- which(names(ma_f) == i)
-    if(verbose) message(i)
+    # if(verbose) message(i)
     
     for(j in names(mb_f)){
       b_fams <- mb_f[[j]]
       j_ <- which(names(mb_f) == j)
-      if(verbose) message(j)
+      # if(verbose) message(j)
       
+      # JACCARD OVERLAP
+      if(verbose) message("jaccard")
+      jacc <- jaccard(a_fams,b_fams)
+
       # HYPERGEOMETRIC TEST
       sample_size <- length(a_fams)
       success_in_pop <- length(b_fams)
@@ -70,6 +77,7 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
       success_in_sample <- length(which(a_fams %in% b_fams))
       
       if (success_in_sample > 0) {
+        if(verbose) message("phyper")
         hypg <- phyper( # HYPGEOMTEST
           # from stackoverflow/questions/8382806/hypergeometric-test-phyper
           q = success_in_sample - 1, # no. of success balls drawn from urn
@@ -78,6 +86,7 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
           k = sample_size, # no. of balls drawn from urn
           lower.tail = FALSE
         )
+        if(verbose) message("pbinom")
         binom <- binom.test(
           x = success_in_sample, 
           n = sample_size, 
@@ -89,8 +98,11 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
           c(
             i, j, 
             success_in_sample, sample_size, 
-            success_in_pop, gene_POP, as.numeric(hypg), 
-            -log(hypg), as.numeric(binom), common_fams, # add here which are the names of the gfams enriched.
+            success_in_pop, gene_POP,
+            as.numeric(jacc),
+            as.numeric(hypg), -log(hypg),
+            as.numeric(binom),
+            common_fams, # add here which are the names of the gfams enriched.
             exclusive_fams_a, # exclusive fams in a
             exclusive_fams_b # exclusive fams in b
           )
@@ -100,6 +112,7 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
         binom <- 1
       }
       
+      PVS_jacc[i_, j_] <- jacc
       PVS[i_, j_] <- hypg
       PVS_binom[i_, j_] <- binom
       
@@ -107,10 +120,13 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
   }
   
   # Tidy up of data 
+  rownames(PVS_jacc) <- names(ma_list)
+  colnames(PVS_jacc) <- names(mb_list)
   rownames(PVS) <- names(ma_list)
   colnames(PVS) <- names(mb_list)
   rownames(PVS_binom) <- names(ma_list)
   colnames(PVS_binom) <- names(mb_list)
+  PVS_jacc <- as.matrix(PVS_jacc)
   PVS <- as.matrix(PVS)
   PVS_binom <- as.matrix(PVS_binom)
   
@@ -127,7 +143,8 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE){
   
   
   res <- list(
-    stats = fon, 
+    stats = fon,
+    jaccard = PVS_jacc, 
     hypgeom = PVS, 
     binom = PVS_binom, 
     loghypg = loghypg, 
