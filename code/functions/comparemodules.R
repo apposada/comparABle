@@ -1,8 +1,6 @@
 #' comparemodules: gene family enrichment between modules,
 #' using the gfam object and the modules from each species,
 #' using a binomial statistical test and/or a hypergeometric test.
-#' comparemodules(ma, mb, f, ga, gb) --> list(a_f, b_f, ma_f, mb_f,
-#' matrix_hypgeom, matrix_binomial, age_common, age_exclusive)
 #'
 #' @param ma association file genes sp a -- gene modules
 #' @param mb association file genes sp b -- gene modules
@@ -24,6 +22,8 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE) {
     hypgeom_log = 1,
     binom_pval = 1,
     gfams_common = "none",
+    genes_common_a = "none",
+    genes_common_b = "none",
     gfams_excl_a = "none",
     gfams_excl_b = "none"
   )
@@ -51,14 +51,18 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE) {
   #' distribution (survival function) for each pair of modules
   #'  as a metric of enrichment #comment from panos @ skarmetalab
   for (i in names(ma_f)) {
+    # genes from module "i" from species a
+    a_genes <- ma_list[[i]]
+    # gfams from module "i" from species a
     a_fams <- ma_f[[i]]
     i_ <- which(names(ma_f) == i)
-    # if(verbose) message(i)
 
     for (j in names(mb_f)) {
+      # genes from module "j" from species b
+      b_genes <- mb_list[[j]]
+      # gfams from module "j" from species b
       b_fams <- mb_f[[j]]
       j_ <- which(names(mb_f) == j)
-      # if(verbose) message(j)
 
       # JACCARD OVERLAP
       if (verbose) {
@@ -69,10 +73,18 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE) {
       # HYPERGEOMETRIC TEST
       sample_size <- length(a_fams)
       success_in_pop <- length(b_fams)
-      common_fams <- paste(
-        a_fams[which(a_fams %in% b_fams)],
-        collapse = ","
-      )
+
+      # *THE OVERLAP*
+      common_fams <- a_fams[which(a_fams %in% b_fams)]
+      # add here the genes found to be in common between both modules
+      # using ma_list, common_fams, and ma_f
+      a_genes_common <- a_genes[a_genes %in% f$gene[f$gfam %in% common_fams]]
+      b_genes_common <- b_genes[b_genes %in% f$gene[f$gfam %in% common_fams]]
+
+      common_fams_str <- paste(common_fams, collapse = ",")
+      a_genes_common_str <- paste(a_genes_common, collapse = ",")
+      b_genes_common_str <- paste(b_genes_common, collapse = ",")
+
       exclusive_fams_a <- paste(
         a_fams[which(!(a_fams %in% b_fams))],
         collapse = ","
@@ -102,7 +114,7 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE) {
         binom <- binom.test(
           x = success_in_sample,
           n = sample_size,
-          p = success_in_pop / gene_POP,
+          p = success_in_pop / gene_POP
         )$p.value
 
         fon <- rbind(
@@ -118,7 +130,9 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE) {
             as.numeric(hypg),
             -log(hypg),
             as.numeric(binom),
-            common_fams, # add here which are the names of the gfams enriched.
+            common_fams_str, # names of enriched gfams
+            a_genes_common_str, # names of genes in module a from enriched gfams
+            b_genes_common_str, # names of genes in module b from enriched gfams
             exclusive_fams_a, # exclusive fams in a
             exclusive_fams_b # exclusive fams in b
           )
@@ -145,7 +159,7 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE) {
   PVS <- as.matrix(PVS)
   PVS_binom <- as.matrix(PVS_binom)
 
-  fon <- fon[!(fon$module_a == "none"), ]
+  fon <- fon[fon$module_a != "none", ]
   fon$hypgeom_pval <- as.numeric(fon$hypgeom_pval)
   fon$hypgeom_log <- as.numeric(fon$hypgeom_log)
   fon$binom_pval <- as.numeric(fon$binom_pval)
