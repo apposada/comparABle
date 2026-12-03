@@ -78,8 +78,8 @@ comparemodules <- function(ma, mb, f, cutoff = 30, verbose = FALSE) {
       common_fams <- a_fams[which(a_fams %in% b_fams)]
       # add here the genes found to be in common between both modules
       # using ma_list, common_fams, and ma_f
-      a_genes_common <- a_genes[a_genes %in% f$gene[f$gfam %in% common_fams]]
-      b_genes_common <- b_genes[b_genes %in% f$gene[f$gfam %in% common_fams]]
+      a_genes_common <- a_genes[a_genes %in% f$id[f$gfam %in% common_fams]]
+      b_genes_common <- b_genes[b_genes %in% f$id[f$gfam %in% common_fams]]
 
       common_fams_str <- paste(common_fams, collapse = ",")
       a_genes_common_str <- paste(a_genes_common, collapse = ",")
