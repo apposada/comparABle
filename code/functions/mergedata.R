@@ -10,20 +10,20 @@ mergedata <- function(a, b, o) {
     x_o <- x_o[order(rownames(x_o)), ]
     return(x_o)
   }
-  
+
   a_o <- merge_x_o(a, o_a)
   b_o <- merge_x_o(b, o_b)
   ab_o <- merge(a_o, b_o, by = 0)
   rownames(ab_o) <- ab_o$Row.names
   ab_o <- ab_o[order(rownames(ab_o)), ]
   ab_o <- ab_o[, !sapply(ab_o, is.character)]
-  
+
   a_o <- a_o[rownames(a_o) %in% rownames(ab_o), ]
   b_o <- b_o[rownames(b_o) %in% rownames(ab_o), ]
-  
+
   res <- list(
-    a_o = a_o, 
-    b_o = b_o, 
+    a_o = a_o,
+    b_o = b_o,
     ab_o = ab_o
   )
   return(res)

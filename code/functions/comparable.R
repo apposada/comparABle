@@ -16,7 +16,7 @@ comparABle <- function(
   a_samples,
   b_samples,
   cooc_n = 1000,
-  cooc_h = c(0.75,0.95),
+  cooc_h = c(0.75, 0.95),
   cooc_clustering_algorithm = "hclust",
   cooc_clustering_method = "average",
   cooc_cor_method = "pearson",
@@ -28,38 +28,37 @@ comparABle <- function(
   a_id2go,
   sep = ",\ ",
   ...
-  ) {
-
+) {
   # TidyUp
   print("Tidy up data")
-  samples_a = a_samples
-  if (any(apply(a,2,is.character)) == TRUE) {
-    a = a[,!(sapply(a, is.character))]
+  samples_a <- a_samples
+  if (any(apply(a, 2, is.character)) == TRUE) {
+    a <- a[, !(sapply(a, is.character))]
   }
-  a = qnorm(a)
-  a = tidyup(a, highlyvariable = highlyvariable) # remove genes with 0 tpms
-  a = rep2means(samples_a,a)
-  
-  if (any(apply(b,2,is.character)) == TRUE) {
-    b = b[,!(sapply(b, is.character))]
-  }
-  samples_b = b_samples
-  b = qnorm(b)
-  b = tidyup(b, highlyvariable = highlyvariable)
-  b = rep2means(samples_b,b) # remove genes with 0 tpms
-  
-  o = pair2id(o)
+  a <- qnorm(a)
+  a <- tidyup(a, highlyvariable = highlyvariable) # remove genes with 0 tpms
+  a <- rep2means(samples_a, a)
 
-  colnames(ma) <- c("id","module")
-  colnames(mb) <- c("id","module")
+  if (any(apply(b, 2, is.character)) == TRUE) {
+    b <- b[, !(sapply(b, is.character))]
+  }
+  samples_b <- b_samples
+  b <- qnorm(b)
+  b <- tidyup(b, highlyvariable = highlyvariable)
+  b <- rep2means(samples_b, b) # remove genes with 0 tpms
+
+  o <- pair2id(o)
+
+  colnames(ma) <- c("id", "module")
+  colnames(mb) <- c("id", "module")
 
   # MERGE
-  print ("Merge data")
-  merge_ab <- mergedata(a,b,o)
+  print("Merge data")
+  merge_ab <- mergedata(a, b, o)
 
   # CORRELATIONS
   print("Correlations")
-  cors <- rawcorsp(merge_ab$a_o,merge_ab$b_o) # FIX JSD
+  cors <- rawcorsp(merge_ab$a_o, merge_ab$b_o) # FIX JSD
 
   print("PCA")
   pi <- prcomp(t(merge_ab$ab_o))
@@ -68,9 +67,15 @@ comparABle <- function(
   print("Co-Occurrence")
   set.seed(4343)
   cooc <- treeFromEnsembleClustering(
-    x=merge_ab$ab_o, p=cooc_p, h=cooc_h,  n = cooc_n, vargenes = rownames(merge_ab$ab_o), bootstrap=FALSE,
-    clustering_algorithm=cooc_clustering_algorithm, clustering_method=cooc_clustering_method, 
-    cor_method=cor_method
+    x = merge_ab$ab_o,
+    p = cooc_p,
+    h = cooc_h,
+    n = cooc_n,
+    vargenes = rownames(merge_ab$ab_o),
+    bootstrap = FALSE,
+    clustering_algorithm = cooc_clustering_algorithm,
+    clustering_method = cooc_clustering_method,
+    cor_method = cor_method
   )
 
   # COMMON GENES IN CORRELATIONS
@@ -78,10 +83,10 @@ comparABle <- function(
   # This should be determined autommatically ... or with an "if (stages_hicor are known) {} else {} ..."
   ab_common_genes_cor <- commongenes_cor(
     merge_ab$ab_o,
-    across_a = across_a, 
+    across_a = across_a,
     across_b = across_b,
     min_cor = 0.8
-    )
+  )
 
   ab_common_genes_cor <- merge(
     ab_common_genes_cor,
@@ -96,7 +101,7 @@ comparABle <- function(
     genelist = list(a = ab_common_genes_cor$a),
     gene_universe = pfla_all_gene_names,
     gene2GO = pfla_geneID2GO
-    )
+  )
 
   print("Common genes in Correlations (age)")
   ab_common_genes_cor_age <- gene_age_enrichment(
@@ -108,12 +113,14 @@ comparABle <- function(
         "non_common"
       )
     ),
-    x_age = ga[!(ga$age %in% common_evo_nodes),]
+    x_age = ga[!(ga$age %in% common_evo_nodes), ]
   )
 
   # COMPARE MODULES
-  print("Pairwise Orthology Overlap Strategy across modules -- hypergeometric and binonmial tests")
-  modulecomp_ab <- comparemodules(ma,mb,f)
+  print(
+    "Pairwise Orthology Overlap Strategy across modules -- hypergeometric and binonmial tests"
+  )
+  modulecomp_ab <- comparemodules(ma, mb, f)
 
   # Genes in key fams across modules
   print("Getting info on genes from shared families across modules")
@@ -123,7 +130,7 @@ comparABle <- function(
     f = f,
     ma = ma,
     mb = mb,
-    age_a = ga[!(ga$age %in% common_evo_nodes),],
+    age_a = ga[!(ga$age %in% common_evo_nodes), ],
     cog_a = cog_a,
     gene2go_a = pfla_geneID2GO,
     universe_a = pfla_all_gene_names,
@@ -132,24 +139,26 @@ comparABle <- function(
     module_a = FALSE,
     module_b = FALSE,
     common = common,
-    exclusive = exclusive, 
+    exclusive = exclusive,
     same_species = FALSE
-    )
+  )
 
   # PLOTS
   print("Plots")
   # STORE ALL PLOTS IN FUNCTIONS AS DONE BY @cartwheel ON https://stackoverflow.com/questions/29583849/save-a-plot-in-an-object
   # PCA
-  ab_pca <- function(){plot_pca_ab(pca = pi,ab_o = merge_ab)}
+  ab_pca <- function() {
+    plot_pca_ab(pca = pi, ab_o = merge_ab)
+  }
 
   # Correlation, Coocurrence
   ab_spearman <- Heatmap(
-    column_title = paste0("correlation ",a_name," vs ",b_name),
+    column_title = paste0("correlation ", a_name, " vs ", b_name),
     cors$sp,
     name = "spearman",
     cluster_rows = F,
     cluster_columns = F,
-    col = rev(sequential_hcl(10,"YlOrRd"))
+    col = rev(sequential_hcl(10, "YlOrRd"))
   )
 
   ab_pearson <- Heatmap(
@@ -157,7 +166,7 @@ comparABle <- function(
     name = "correlation",
     cluster_rows = F,
     cluster_columns = F,
-    col = rev(sequential_hcl(10,"YlOrRd"))
+    col = rev(sequential_hcl(10, "YlOrRd"))
   )
 
   ab_jsd <- Heatmap(
@@ -165,7 +174,7 @@ comparABle <- function(
     name = "correlation",
     cluster_rows = F,
     cluster_columns = F,
-    col = rev(sequential_hcl(10,"YlOrRd"))
+    col = rev(sequential_hcl(10, "YlOrRd"))
   )
 
   # Co-occurrence heatmap
@@ -180,68 +189,73 @@ comparABle <- function(
   cooc_hm <- Heatmap(
     cooc$cooccurrence,
     col = colorRamp2(
-      c(seq(min(cooc$cooccurrence),
-            max(cooc$cooccurrence),
-            length=9
-      )
-      ),
-      colors=c(
-        c("white",'#ffffe5','#fff7bc','#fee391','#fec44f','#fe9929','#ec7014','#cc4c02','#990000')
+      c(seq(min(cooc$cooccurrence), max(cooc$cooccurrence), length = 9)),
+      colors = c(
+        c(
+          "white",
+          '#ffffe5',
+          '#fff7bc',
+          '#fee391',
+          '#fec44f',
+          '#fe9929',
+          '#ec7014',
+          '#cc4c02',
+          '#990000'
+        )
       )
     ),
     name = "co-occurence"
   )
 
   # Common genes, highly correlated
-  high_correlation_genes <- function(){
-    par(mfrow = c(1,2))
+  high_correlation_genes <- function() {
+    par(mfrow = c(1, 2))
     boxplot(
       main = a_name,
-      ab_common_genes_cor[,3:6],
+      ab_common_genes_cor[, 3:6],
       col = viridis::inferno(7)[3:7],
       xlab = "stage",
       ylab = "scaled expression"
     )
     boxplot(
       main = a_name,
-      ab_common_genes_cor[,7:10],
+      ab_common_genes_cor[, 7:10],
       col = viridis::magma(7)[3:7],
       xlab = "stage",
       ylab = "scaled expression"
     )
-    par(mfrow = c(1,1))
+    par(mfrow = c(1, 1))
   }
 
   # Age of highly cor genes
-  high_correlation_genes_age <- function(){
-    par(mfrow = c(1,2))
+  high_correlation_genes_age <- function() {
+    par(mfrow = c(1, 2))
     barplot(
-      t(t(ab_common_genes_cor_age$enrichment[1,c(5,3,4,1,2)]))
+      t(t(ab_common_genes_cor_age$enrichment[1, c(5, 3, 4, 1, 2)]))
     )
-    barplot(t(t(ab_common_genes_cor_age$AgeperModule[1,c(5,3,4,1,2)])))
-    par(mfrow = c(1,1))
+    barplot(t(t(ab_common_genes_cor_age$AgeperModule[1, c(5, 3, 4, 1, 2)])))
+    par(mfrow = c(1, 1))
   }
-  
-  
+
   # Comparison of modules, binomial test
   # turn this into complexheatmap
   modulecomp_ab_logbinom_hm <- Heatmap(
     modulecomp_ab$logbinom,
-    col = rev(sequential_hcl(10,"Blues 3")),
+    col = rev(sequential_hcl(10, "Blues 3")),
     cluster_columns = F,
     cluster_rows = F
   )
-  
+
   # Comparison of modules, hypergeometric test
   modulecomp_ab_loghypg_hm <- Heatmap(
     modulecomp_ab$loghypg,
-    col = rev(sequential_hcl(10,"YlOrBr")),
+    col = rev(sequential_hcl(10, "YlOrBr")),
     cluster_cols = F,
     cluster_rows = F
   )
-  
+
   print("Generating results")
-  
+
   res <- list(
     input = list(
       a,
@@ -266,7 +280,8 @@ comparABle <- function(
       pairwise_module_comparison = modulecomp_ab,
       genes_in_common_fams = ab_common_genes_details
     ),
-    plots = list( # these functions will NOT work outside the function call I think... possible fix: make them store the data they plot
+    plots = list(
+      # these functions will NOT work outside the function call I think... possible fix: make them store the data they plot
       pca = ab_pca(),
       spearman_cor = ab_spearman,
       pearson_cor = ab_pearson,
@@ -279,6 +294,6 @@ comparABle <- function(
       orthology_overlap_hypgeom_hm = modulecomp_ab_loghypg_hm
     )
   )
-  
+
   return(res)
 }
